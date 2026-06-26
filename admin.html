@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Green India News</title>
+<style>
+/* ── Reset & tokens ─────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --gold:   #F2A900;
+  --ink:    #1C1A17;
+  --paper:  #FFF9F0;
+  --green:  #0A7B3E;
+  --red:    #c0392b;
+  --muted:  #6b6259;
+  --border: #EADFCB;
+  --dark:   #23201A;
+  --dark2:  #2a2720;
+  --line:   #3a3528;
+}
+html, body { height: 100%; }
+body { font-family: 'Inter', system-ui, sans-serif; background: #1A1814; color: #EFE6D2; font-size: 14px; line-height: 1.5; }
+
+/* ── Login screen ────────────────────────────────────────────────────── */
+#loginScreen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, #2a1f0e 0%, #0d0900 100%);
+}
+.login-card {
+  background: var(--dark); border: 1px solid var(--line); border-radius: 10px;
+  padding: 40px 36px; width: 360px; max-width: 95vw;
+}
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-logo .wordmark { font-size: 22px; font-weight: 700; color: var(--gold); letter-spacing: 1px; }
+.login-logo .sub { font-size: 12px; color: #a89a6f; margin-top: 4px; }
+.login-card h2 { font-size: 18px; margin-bottom: 20px; color: #EFE6D2; }
+.login-err { background: rgba(192,57,43,.2); border: 1px solid rgba(192,57,43,.5);
+  color: #ff8b7a; padding: 10px 14px; border-radius: 6px; font-size: 13px;
+  margin-bottom: 14px; display: none; }
+.login-err.show { display: block; }
+
+/* ── Form controls ──────────────────────────────────────────────────── */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; font-weight: 600; color: #a89a6f;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.field input, .field textarea, .field select {
+  width: 100%; padding: 9px 12px; background: #15130F; border: 1px solid var(--line);
+  border-radius: 6px; color: #EFE6D2; font-family: inherit; font-size: 14px; outline: none;
+  transition: border-color .15s;
+}
+.field input:focus, .field textarea:focus, .field select:focus { border-color: var(--gold); }
+.field input[type="file"] { padding: 6px 10px; cursor: pointer; }
+.field input[type="file"]::file-selector-button {
+  background: var(--dark2); border: 1px solid var(--line); color: var(--gold);
+  padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 10px;
+}
+.field input[type="file"]::file-selector-button:hover { background: var(--line); }
+
+.pdf-preview-strip {
+  margin-top: 8px; background: #15130F; border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px 12px; display: none; font-size: 12px; color: #a89a6f;
+  align-items: center; gap: 10px;
+}
+.pdf-preview-strip.show { display: flex; }
+.pdf-preview-strip .pdf-icon { font-size: 22px; }
+.pdf-preview-strip .pdf-name { flex: 1; word-break: break-all; color: var(--gold); }
+.pdf-preview-strip .pdf-size { flex-shrink: 0; }
+.pdf-current { margin-top: 6px; font-size: 12px; color: #a89a6f; }
+.pdf-current a { color: var(--gold); text-decoration: none; }
+.pdf-current a:hover { text-decoration: underline; }
+
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.toggles { display: flex; gap: 20px; margin-top: 4px; }
+.toggle-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+.toggle-label input[type="checkbox"] { accent-color: var(--gold); width: 16px; height: 16px; }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+.btn { border: none; border-radius: 6px; padding: 9px 18px; font-weight: 600;
+  font-size: 13px; cursor: pointer; font-family: inherit; transition: opacity .15s; }
+.btn:hover { opacity: .85; }
+.btn-gold  { background: var(--gold); color: var(--ink); }
+.btn-dark  { background: #333; color: #fff; }
+.btn-red   { background: var(--red); color: #fff; }
+.btn-ghost { background: transparent; border: 1px solid var(--line); color: #cbbf9d; }
+.btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+.btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 4px; }
+.btn-block { width: 100%; }
+
+/* ── App shell ───────────────────────────────────────────────────────── */
+#appShell { display: none; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  background: var(--dark); border-bottom: 1px solid var(--line);
+  padding: 0 24px; display: flex; align-items: center; gap: 16px;
+  height: 54px; position: sticky; top: 0; z-index: 50;
+}
+.topbar .brand { color: var(--gold); font-weight: 700; font-size: 15px; letter-spacing: .5px; }
+.topbar .spacer { flex: 1; }
+.topbar .admin-badge { font-size: 12px; color: #a89a6f; }
+
+.main-layout { display: flex; flex: 1; }
+
+.sidebar {
+  width: 200px; flex-shrink: 0; background: var(--dark); border-right: 1px solid var(--line);
+  padding: 16px 0; display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: 54px; height: calc(100vh - 54px); overflow-y: auto;
+}
+.sidebar a {
+  display: flex; align-items: center; gap: 10px; padding: 10px 20px;
+  color: #a89a6f; font-size: 13px; font-weight: 500; text-decoration: none;
+  border-left: 3px solid transparent; transition: all .15s; cursor: pointer;
+}
+.sidebar a:hover { color: #EFE6D2; background: rgba(255,255,255,.04); }
+.sidebar a.active { color: var(--gold); border-left-color: var(--gold); background: rgba(242,169,0,.06); }
+.sidebar .icon { font-size: 16px; flex-shrink: 0; }
+
+.content { flex: 1; padding: 28px 32px; overflow-y: auto; }
+@media (max-width: 760px) {
+  .sidebar { display: none; }
+  .content { padding: 16px; }
+}
+
+/* ── Tabs (pages) ────────────────────────────────────────────────────── */
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 20px; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+.page-sub   { font-size: 13px; color: #a89a6f; margin-bottom: 24px; }
+
+/* ── Card / Panel ────────────────────────────────────────────────────── */
+.card {
+  background: var(--dark); border: 1px solid var(--line); border-radius: 8px;
+  padding: 22px 24px; margin-bottom: 24px;
+}
+.card-title { font-size: 15px; font-weight: 700; color: #EFE6D2; margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line); display: flex;
+  align-items: center; justify-content: space-between; gap: 10px; }
+
+/* ── Toast ────────────────────────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--dark2); border: 1px solid var(--line); color: #EFE6D2;
+  padding: 11px 20px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  box-shadow: 0 6px 24px rgba(0,0,0,.6); opacity: 0; transition: all .3s;
+  pointer-events: none; white-space: nowrap; z-index: 999;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.ok  { border-color: #0A7B3E; color: #7FD896; }
+#toast.err { border-color: var(--red); color: #ff8b7a; }
+
+/* ── Table ────────────────────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { text-align: left; padding: 9px 12px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px; color: #a89a6f;
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr { border-bottom: 1px solid rgba(58,53,40,.6); }
+tbody tr:hover { background: rgba(255,255,255,.025); }
+tbody td { padding: 10px 12px; color: #d9cfb6; vertical-align: middle; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+.badge-green  { background: #1a3d27; color: #7FD896; }
+.badge-orange { background: #3d2b0a; color: #F2A900; }
+.badge-red    { background: #3d1a1a; color: #ff8b7a; }
+.badge-gray   { background: #2a2720; color: #a89a6f; }
+.badge-blue   { background: #0a2040; color: #7ABFFF; }
+.action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.empty-row td { text-align: center; padding: 36px; color: #a89a6f; font-style: italic; }
+
+/* ── Stat cards ───────────────────────────────────────────────────────── */
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+@media (max-width: 860px) { .stats-row { grid-template-columns: repeat(2,1fr); } }
+.stat-card { background: var(--dark); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
+.stat-card .num { font-size: 32px; font-weight: 700; color: var(--gold); line-height: 1; }
+.stat-card .lbl { font-size: 12px; color: #a89a6f; margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+
+/* ── Confirm modal ─────────────────────────────────────────────────────── */
+#confirmModal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200;
+  display: none; align-items: center; justify-content: center;
+}
+#confirmModal.open { display: flex; }
+.confirm-box {
+  background: var(--dark); border: 1px solid var(--line); border-radius: 10px;
+  padding: 28px 32px; max-width: 400px; width: 90%; text-align: center;
+}
+.confirm-box p { color: #d9cfb6; margin-bottom: 20px; }
+.confirm-actions { display: flex; gap: 12px; justify-content: center; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ── Login screen ─────────────────────────────────────────────────── -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="wordmark">📰 Green India</div>
+      <div class="sub">Admin Panel</div>
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <div class="field"><label>Username</label><input type="text" id="loginUser" autocomplete="username" /></div>
+    <div class="field"><label>Password</label><input type="password" id="loginPass" autocomplete="current-password" /></div>
+    <button class="btn btn-gold btn-block" onclick="doLogin()" style="margin-top:6px">Sign In</button>
+  </div>
+</div>
+
+<!-- ── App shell ─────────────────────────────────────────────────────── -->
+<div id="appShell">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <span class="brand">📰 Green India Admin</span>
+    <span class="spacer"></span>
+    <span class="admin-badge" id="adminBadge">admin</span>
+    <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign Out</button>
+  </div>
+
+  <div class="main-layout">
+
+    <!-- Sidebar nav -->
+    <nav class="sidebar" id="sidebar">
+      <a class="active" onclick="showPage('articles')" id="nav-articles"><span class="icon">📝</span>Articles</a>
+      <a onclick="showPage('community')" id="nav-community"><span class="icon">🗣️</span>Community</a>
+      <a onclick="showPage('messages')" id="nav-messages"><span class="icon">✉️</span>Messages</a>
+      <a onclick="showPage('account')" id="nav-account"><span class="icon">🔑</span>Account</a>
+    </nav>
+
+    <!-- Main content -->
+    <div class="content">
+
+      <!-- ── Articles page ──────────────────────────────────────────── -->
+      <div class="page active" id="page-articles">
+        <div class="page-title">Articles</div>
+        <div class="page-sub">Manage published articles. Upload a PDF as the article — readers view it as a flipping newspaper.</div>
+
+        <!-- Article form -->
+        <div class="card">
+          <div class="card-title">
+            <span id="formTitle">New Article</span>
+            <button class="btn btn-ghost btn-sm" id="cancelEditBtn" onclick="cancelEdit()" style="display:none">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="editingId">
+
+          <div class="row2">
+            <div class="field"><label>Title (English) *</label><input type="text" id="fTitleEn" placeholder="Headline…"></div>
+            <div class="field"><label>Title (Telugu)</label><input type="text" id="fTitleTe" placeholder="శీర్షిక…"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Summary (English)</label><textarea id="fSummaryEn" rows="2" placeholder="Short summary…"></textarea></div>
+            <div class="field"><label>Summary (Telugu)</label><textarea id="fSummaryTe" rows="2" placeholder="సారాంశం…"></textarea></div>
+          </div>
+
+          <!-- PDF upload — primary content -->
+          <div class="field">
+            <label>Article PDF <span style="color:#a89a6f;font-weight:400;text-transform:none">(readers see this as a flipping newspaper)</span></label>
+            <input type="file" id="fPdf" accept=".pdf,application/pdf" onchange="onPdfChange()">
+            <div class="pdf-preview-strip" id="pdfPreviewStrip">
+              <span class="pdf-icon">📄</span>
+              <span class="pdf-name" id="pdfName">—</span>
+              <span class="pdf-size" id="pdfSize"></span>
+            </div>
+            <div class="pdf-current" id="pdfCurrent" style="display:none">
+              Current PDF: <a id="pdfCurrentLink" target="_blank" rel="noopener">view existing</a>
+              &nbsp;·&nbsp;<label style="cursor:pointer;color:var(--gold)">
+                <input type="checkbox" id="removePdf" style="accent-color:var(--gold)"> Remove PDF
+              </label>
+            </div>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label>Category *</label>
+              <select id="fCategory">
+                <option value="">Select…</option>
+              </select>
+            </div>
+            <div class="field"><label>Author</label><input type="text" id="fAuthor" placeholder="Reporter name…"></div>
+          </div>
+
+          <div class="field">
+            <label>Flags</label>
+            <div class="toggles">
+              <label class="toggle-label"><input type="checkbox" id="fFeatured"> Featured (hero card)</label>
+              <label class="toggle-label"><input type="checkbox" id="fBreaking"> Breaking news (ticker)</label>
+            </div>
+          </div>
+
+          <button class="btn btn-gold" id="submitArticleBtn" onclick="submitArticle()" style="margin-top:6px">
+            Publish Article
+          </button>
+        </div>
+
+        <!-- Articles table -->
+        <div class="card">
+          <div class="card-title">
+            Published Articles
+            <button class="btn btn-ghost btn-sm" onclick="loadArticles()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Title</th><th>Category</th><th>PDF</th>
+                <th>Featured</th><th>Breaking</th><th>Views</th><th>Published</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="articlesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Community page ─────────────────────────────────────────── -->
+      <div class="page" id="page-community">
+        <div class="page-title">Community Voices</div>
+        <div class="page-sub">Review and moderate reader submissions before they appear on the site.</div>
+        <div class="card">
+          <div class="card-title">
+            Submissions
+            <button class="btn btn-ghost btn-sm" onclick="loadCommunity()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Title</th><th>Author</th><th>Category</th>
+                <th>Status</th><th>IP Address</th><th>Submitted</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="communityBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Messages page ──────────────────────────────────────────── -->
+      <div class="page" id="page-messages">
+        <div class="page-title">Contact Messages</div>
+        <div class="page-sub">Messages sent through the public contact form.</div>
+        <div class="card">
+          <div class="card-title">
+            Inbox
+            <button class="btn btn-ghost btn-sm" onclick="loadMessages()">↻ Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Name</th><th>Email</th><th>Subject</th>
+                <th>Status</th><th>IP Address</th><th>Received</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="messagesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Account page ───────────────────────────────────────────── -->
+      <div class="page" id="page-account">
+        <div class="page-title">Account</div>
+        <div class="page-sub">Change the admin password. You must enter the current password to set a new one.</div>
+        <div class="card" style="max-width:440px">
+          <div class="card-title">Change Password</div>
+          <div class="field"><label>Current Password</label><input type="password" id="pwCurrent" autocomplete="current-password"></div>
+          <div class="field"><label>New Password <span style="color:#a89a6f;font-weight:400;text-transform:none">(min 8 characters)</span></label><input type="password" id="pwNew" autocomplete="new-password"></div>
+          <div class="field"><label>Confirm New Password</label><input type="password" id="pwConfirm" autocomplete="new-password"></div>
+          <button class="btn btn-gold" onclick="changePassword()" style="margin-top:4px">Update Password</button>
+          <div id="pwMsg" style="margin-top:12px;font-size:13px"></div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main-layout -->
+</div><!-- /appShell -->
+
+<!-- ── Confirm dialog ─────────────────────────────────────────────────── -->
+<div id="confirmModal">
+  <div class="confirm-box">
+    <p id="confirmText">Are you sure?</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-red" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ── Utility ─────────────────────────────────────────────────────────── */
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._tid);
+  el._tid = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+let _confirmResolve = null;
+function confirm(text) {
+  return new Promise(resolve => {
+    _confirmResolve = resolve;
+    document.getElementById('confirmText').textContent = text;
+    document.getElementById('confirmModal').classList.add('open');
+    document.getElementById('confirmOkBtn').onclick = () => { closeConfirm(); resolve(true); };
+  });
+}
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('open');
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function fmtSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${(bytes/1024).toFixed(1)} KB`;
+  return `${(bytes/1048576).toFixed(1)} MB`;
+}
+
+/* ── Auth ─────────────────────────────────────────────────────────────── */
+async function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.classList.remove('show');
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Invalid credentials.';
+      errEl.classList.add('show');
+      return;
+    }
+    showApp(data.username);
+  } catch {
+    errEl.textContent = 'Network error — is the server running?';
+    errEl.classList.add('show');
+  }
+}
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+async function doLogout() {
+  await fetch('/api/admin/logout', { method: 'POST' });
+  location.reload();
+}
+
+async function checkSession() {
+  try {
+    const res = await fetch('/api/admin/me');
+    if (res.ok) {
+      const data = await res.json();
+      showApp(data.username);
+    }
+  } catch {}
+}
+
+function showApp(username) {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appShell').style.display = 'flex';
+  document.getElementById('adminBadge').textContent = username;
+  loadCategories();
+  loadArticles();
+}
+
+/* ── Page navigation ─────────────────────────────────────────────────── */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+  if (name === 'community') loadCommunity();
+  if (name === 'messages')  loadMessages();
+}
+
+/* ── Categories ──────────────────────────────────────────────────────── */
+async function loadCategories() {
+  try {
+    const res = await fetch('/api/categories');
+    const cats = await res.json();
+    const sel = document.getElementById('fCategory');
+    sel.innerHTML = '<option value="">Select…</option>';
+    cats.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.name_en} / ${c.name_te}`;
+      sel.appendChild(opt);
+    });
+  } catch {}
+}
+
+/* ── PDF field preview ───────────────────────────────────────────────── */
+function onPdfChange() {
+  const input = document.getElementById('fPdf');
+  const strip = document.getElementById('pdfPreviewStrip');
+  const nameEl = document.getElementById('pdfName');
+  const sizeEl = document.getElementById('pdfSize');
+  if (input.files && input.files[0]) {
+    const f = input.files[0];
+    nameEl.textContent = f.name;
+    sizeEl.textContent = fmtSize(f.size);
+    strip.classList.add('show');
+  } else {
+    strip.classList.remove('show');
+  }
+}
+
+/* ── Articles CRUD ───────────────────────────────────────────────────── */
+async function loadArticles() {
+  try {
+    const res = await fetch('/api/admin/articles', { credentials: 'include' });
+    if (res.status === 401) return;
+    const articles = await res.json();
+    renderArticlesTable(articles);
+  } catch {}
+}
+
+function renderArticlesTable(articles) {
+  const tbody = document.getElementById('articlesBody');
+  if (!articles.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No articles yet — publish your first one above.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = articles.map(a => `
+    <tr data-id="${a.id}">
+      <td style="max-width:220px">
+        <div style="font-weight:600;color:#EFE6D2;line-height:1.3">${esc(a.title_en || '')}</div>
+        ${a.title_te ? `<div style="font-size:12px;color:#a89a6f">${esc(a.title_te)}</div>` : ''}
+      </td>
+      <td><span class="badge badge-blue">${esc(a.category||'—')}</span></td>
+      <td>
+        ${a.pdfUrl
+          ? `<a href="${esc(a.pdfUrl)}" target="_blank" rel="noopener" title="Open PDF"
+               style="color:var(--gold);font-size:20px;text-decoration:none">📄</a>`
+          : '<span style="color:#a89a6f">—</span>'}
+      </td>
+      <td>${a.featured  ? '<span class="badge badge-orange">Featured</span>'  : '<span class="badge badge-gray">No</span>'}</td>
+      <td>${a.breaking  ? '<span class="badge badge-red">Breaking</span>'     : '<span class="badge badge-gray">No</span>'}</td>
+      <td style="text-align:right">${a.views ?? 0}</td>
+      <td style="white-space:nowrap">${fmtDate(a.publishedAt)}</td>
+      <td>
+        <div class="action-group">
+          <button class="btn btn-ghost btn-sm" onclick="editArticle('${a.id}')">Edit</button>
+          <button class="btn btn-red   btn-sm" onclick="deleteArticle('${a.id}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function submitArticle() {
+  const id      = document.getElementById('editingId').value;
+  const titleEn = document.getElementById('fTitleEn').value.trim();
+  const pdfFile = document.getElementById('fPdf').files[0];
+
+  if (!titleEn) { toast('Title (English) is required.', 'err'); return; }
+
+  const fd = new FormData();
+  fd.append('title_en',   titleEn);
+  fd.append('title_te',   document.getElementById('fTitleTe').value.trim());
+  fd.append('summary_en', document.getElementById('fSummaryEn').value.trim());
+  fd.append('summary_te', document.getElementById('fSummaryTe').value.trim());
+  fd.append('category',   document.getElementById('fCategory').value);
+  fd.append('author',     document.getElementById('fAuthor').value.trim());
+  fd.append('featured',   document.getElementById('fFeatured').checked ? 'true' : 'false');
+  fd.append('breaking',   document.getElementById('fBreaking').checked ? 'true' : 'false');
+  if (pdfFile) fd.append('pdf', pdfFile);
+  if (id && document.getElementById('removePdf').checked) fd.append('removePdf', 'true');
+
+  const btn = document.getElementById('submitArticleBtn');
+  btn.disabled = true;
+  btn.textContent = id ? 'Saving…' : 'Publishing…';
+
+  try {
+    const url    = id ? `/api/admin/articles/${id}` : '/api/admin/articles';
+    const method = id ? 'PUT' : 'POST';
+    const res    = await fetch(url, { method, body: fd, credentials: 'include' });
+    const data   = await res.json();
+    if (!res.ok) { toast(data.error || 'Save failed.', 'err'); return; }
+    toast(id ? 'Article updated.' : 'Article published!', 'ok');
+    resetForm();
+    loadArticles();
+  } catch { toast('Network error.', 'err'); }
+  finally {
+    btn.disabled = false;
+    btn.textContent = document.getElementById('editingId').value ? 'Save Changes' : 'Publish Article';
+  }
+}
+
+async function editArticle(id) {
+  try {
+    const res = await fetch(`/api/admin/articles/${id}`, { credentials: 'include' });
+    if (!res.ok) return;
+    const a = await res.json();
+
+    document.getElementById('editingId').value     = a.id;
+    document.getElementById('fTitleEn').value       = a.title_en   || '';
+    document.getElementById('fTitleTe').value       = a.title_te   || '';
+    document.getElementById('fSummaryEn').value     = a.summary_en || '';
+    document.getElementById('fSummaryTe').value     = a.summary_te || '';
+    document.getElementById('fCategory').value      = a.category   || '';
+    document.getElementById('fAuthor').value        = a.author     || '';
+    document.getElementById('fFeatured').checked    = !!a.featured;
+    document.getElementById('fBreaking').checked    = !!a.breaking;
+    document.getElementById('removePdf').checked    = false;
+
+    // Show current PDF if any
+    const pdfCurrent = document.getElementById('pdfCurrent');
+    if (a.pdfUrl) {
+      document.getElementById('pdfCurrentLink').href = a.pdfUrl;
+      pdfCurrent.style.display = 'block';
+    } else {
+      pdfCurrent.style.display = 'none';
+    }
+
+    // Clear file input and preview
+    document.getElementById('fPdf').value = '';
+    document.getElementById('pdfPreviewStrip').classList.remove('show');
+
+    document.getElementById('formTitle').textContent       = 'Edit Article';
+    document.getElementById('submitArticleBtn').textContent = 'Save Changes';
+    document.getElementById('cancelEditBtn').style.display  = 'inline-flex';
+
+    document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch {}
+}
+
+function cancelEdit() { resetForm(); }
+
+function resetForm() {
+  document.getElementById('editingId').value = '';
+  ['fTitleEn','fTitleTe','fSummaryEn','fSummaryTe','fAuthor'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('fCategory').value   = '';
+  document.getElementById('fFeatured').checked = false;
+  document.getElementById('fBreaking').checked = false;
+  document.getElementById('fPdf').value         = '';
+  document.getElementById('removePdf').checked  = false;
+  document.getElementById('pdfPreviewStrip').classList.remove('show');
+  document.getElementById('pdfCurrent').style.display = 'none';
+  document.getElementById('formTitle').textContent        = 'New Article';
+  document.getElementById('submitArticleBtn').textContent = 'Publish Article';
+  document.getElementById('cancelEditBtn').style.display  = 'none';
+}
+
+async function deleteArticle(id) {
+  const ok = await confirm('Delete this article permanently? This cannot be undone.');
+  if (!ok) return;
+  try {
+    const res = await fetch(`/api/admin/articles/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) { toast('Article deleted.', 'ok'); loadArticles(); }
+    else toast('Delete failed.', 'err');
+  } catch { toast('Network error.', 'err'); }
+}
+
+/* ── Community moderation ─────────────────────────────────────────────── */
+async function loadCommunity() {
+  try {
+    const res = await fetch('/api/admin/community', { credentials: 'include' });
+    if (res.status === 401) return;
+    const posts = await res.json();
+    renderCommunityTable(posts);
+  } catch {}
+}
+
+function renderCommunityTable(posts) {
+  const tbody = document.getElementById('communityBody');
+  if (!posts.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No community submissions yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = posts.map(p => `
+    <tr>
+      <td style="max-width:200px;font-weight:600;color:#EFE6D2">${esc(p.title||'')}</td>
+      <td>${esc(p.name||'Anonymous')}</td>
+      <td>${esc(p.category||'—')}</td>
+      <td>${p.approved
+            ? '<span class="badge badge-green">Approved</span>'
+            : '<span class="badge badge-orange">Pending</span>'}</td>
+      <td><code style="font-size:11px;color:#a89a6f">${esc(p.ip||'—')}</code></td>
+      <td style="white-space:nowrap">${fmtDate(p.submittedAt)}</td>
+      <td>
+        <div class="action-group">
+          ${p.approved
+            ? `<button class="btn btn-ghost btn-sm" onclick="setCommunityApproval('${p.id}', false)">Unpublish</button>`
+            : `<button class="btn btn-gold  btn-sm" onclick="setCommunityApproval('${p.id}', true)">Approve</button>`}
+          <button class="btn btn-red btn-sm" onclick="deleteCommunity('${p.id}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function setCommunityApproval(id, approved) {
+  try {
+    const res = await fetch(`/api/admin/community/${id}/approval`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved }),
+      credentials: 'include',
+    });
+    if (res.ok) { toast(approved ? 'Post approved.' : 'Post unpublished.', 'ok'); loadCommunity(); }
+    else toast('Update failed.', 'err');
+  } catch { toast('Network error.', 'err'); }
+}
+
+async function deleteCommunity(id) {
+  const ok = await confirm('Delete this submission permanently?');
+  if (!ok) return;
+  try {
+    const res = await fetch(`/api/admin/community/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) { toast('Submission deleted.', 'ok'); loadCommunity(); }
+    else toast('Delete failed.', 'err');
+  } catch { toast('Network error.', 'err'); }
+}
+
+/* ── Contact messages ─────────────────────────────────────────────────── */
+async function loadMessages() {
+  try {
+    const res = await fetch('/api/admin/messages', { credentials: 'include' });
+    if (res.status === 401) return;
+    const msgs = await res.json();
+    renderMessagesTable(msgs);
+  } catch {}
+}
+
+function renderMessagesTable(msgs) {
+  const tbody = document.getElementById('messagesBody');
+  if (!msgs.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No messages yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = msgs.map(m => `
+    <tr style="${m.read ? '' : 'background:rgba(242,169,0,.04)'}">
+      <td style="font-weight:${m.read ? 400 : 700};color:${m.read ? '#d9cfb6' : '#EFE6D2'}">${esc(m.name||'')}</td>
+      <td><a href="mailto:${esc(m.email||'')}" style="color:var(--gold)">${esc(m.email||'—')}</a></td>
+      <td style="max-width:180px">${esc(m.subject||'—')}</td>
+      <td>${m.read
+            ? '<span class="badge badge-gray">Read</span>'
+            : '<span class="badge badge-orange">Unread</span>'}</td>
+      <td><code style="font-size:11px;color:#a89a6f">${esc(m.ip||'—')}</code></td>
+      <td style="white-space:nowrap">${fmtDate(m.receivedAt)}</td>
+      <td>
+        <div class="action-group">
+          ${!m.read ? `<button class="btn btn-ghost btn-sm" onclick="markRead('${m.id}')">Mark Read</button>` : ''}
+          <button class="btn btn-red btn-sm" onclick="deleteMessage('${m.id}')">Delete</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function markRead(id) {
+  try {
+    const res = await fetch(`/api/admin/messages/${id}/read`, { method: 'PATCH', credentials: 'include' });
+    if (res.ok) { toast('Marked as read.', 'ok'); loadMessages(); }
+  } catch {}
+}
+
+async function deleteMessage(id) {
+  const ok = await confirm('Delete this message?');
+  if (!ok) return;
+  try {
+    const res = await fetch(`/api/admin/messages/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (res.ok) { toast('Message deleted.', 'ok'); loadMessages(); }
+    else toast('Delete failed.', 'err');
+  } catch { toast('Network error.', 'err'); }
+}
+
+/* ── Change password ─────────────────────────────────────────────────── */
+async function changePassword() {
+  const cur  = document.getElementById('pwCurrent').value;
+  const next = document.getElementById('pwNew').value;
+  const conf = document.getElementById('pwConfirm').value;
+  const msg  = document.getElementById('pwMsg');
+
+  msg.textContent = ''; msg.style.color = '';
+  if (next.length < 8) { msg.textContent = 'New password must be at least 8 characters.'; msg.style.color = '#ff8b7a'; return; }
+  if (next !== conf)   { msg.textContent = 'Passwords do not match.'; msg.style.color = '#ff8b7a'; return; }
+
+  try {
+    const res = await fetch('/api/admin/password', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword: cur, newPassword: next }),
+      credentials: 'include',
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.textContent = data.error || 'Update failed.'; msg.style.color = '#ff8b7a'; return; }
+    msg.textContent = 'Password updated successfully.'; msg.style.color = '#7FD896';
+    ['pwCurrent','pwNew','pwConfirm'].forEach(id => { document.getElementById(id).value = ''; });
+  } catch { msg.textContent = 'Network error.'; msg.style.color = '#ff8b7a'; }
+}
+
+/* ── Escape HTML ─────────────────────────────────────────────────────── */
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Boot ─────────────────────────────────────────────────────────────── */
+checkSession();
+</script>
+</body>
+</html>

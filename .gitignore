@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+storage/pdfs/*
+!storage/pdfs/.gitkeep
+storage/community/*
+!storage/community/.gitkeep
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+.env.new
