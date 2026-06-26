@@ -223,6 +223,7 @@ tbody td { padding: 10px 12px; color: #d9cfb6; vertical-align: middle; }
       <a class="active" onclick="showPage('articles')" id="nav-articles"><span class="icon">📝</span>Articles</a>
       <a onclick="showPage('community')" id="nav-community"><span class="icon">🗣️</span>Community</a>
       <a onclick="showPage('messages')" id="nav-messages"><span class="icon">✉️</span>Messages</a>
+      <a onclick="showPage('settings')" id="nav-settings"><span class="icon">⚙️</span>Site Settings</a>
       <a onclick="showPage('account')" id="nav-account"><span class="icon">🔑</span>Account</a>
     </nav>
 
@@ -351,6 +352,39 @@ tbody td { padding: 10px 12px; color: #d9cfb6; vertical-align: middle; }
         </div>
       </div>
 
+      <!-- ── Site Settings page ─────────────────────────────────────── -->
+      <div class="page" id="page-settings">
+        <div class="page-title">Site Settings</div>
+        <div class="page-sub">Edit the contact details and About Us content shown on the public site.</div>
+
+        <div class="card" style="max-width:640px">
+          <div class="card-title">Contact Information</div>
+          <div class="row2">
+            <div class="field"><label>Phone</label><input type="text" id="siPhone" placeholder="9290933333"></div>
+            <div class="field"><label>WhatsApp Number</label><input type="text" id="siWhatsapp" placeholder="919290933333"></div>
+          </div>
+          <div class="field"><label>Email</label><input type="text" id="siEmail" placeholder="contact@example.com"></div>
+          <div class="field"><label>Address</label><input type="text" id="siAddress" placeholder="City, State, Country"></div>
+          <div class="row2">
+            <div class="field"><label>Office Opens</label><input type="time" id="siOpen"></div>
+            <div class="field"><label>Office Closes</label><input type="time" id="siClose"></div>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:640px">
+          <div class="card-title">About Us Content</div>
+          <div class="row2">
+            <div class="field"><label>Year Founded</label><input type="number" id="siFounded" placeholder="2018"></div>
+            <div class="field"><label>RNI Number</label><input type="text" id="siRni" placeholder="APTEL/2018/75940"></div>
+          </div>
+          <div class="field"><label>Founder Name</label><input type="text" id="siFounderName" placeholder="Founder's full name"></div>
+          <div class="field"><label>About Text</label><textarea id="siAboutText" rows="3" placeholder="Short description shown in the About Us section…"></textarea></div>
+          <div class="field"><label>Founder Bio</label><textarea id="siFounderBio" rows="3" placeholder="A short paragraph about the founder…"></textarea></div>
+        </div>
+
+        <button class="btn btn-gold" id="saveSettingsBtn" onclick="saveSiteInfo()">Save Settings</button>
+      </div>
+
       <!-- ── Account page ───────────────────────────────────────────── -->
       <div class="page" id="page-account">
         <div class="page-title">Account</div>
@@ -472,6 +506,59 @@ function showPage(name) {
   document.getElementById('nav-' + name).classList.add('active');
   if (name === 'community') loadCommunity();
   if (name === 'messages')  loadMessages();
+  if (name === 'settings')  loadSiteInfo();
+}
+
+/* ── Site settings ────────────────────────────────────────────────────── */
+async function loadSiteInfo() {
+  try {
+    const res = await fetch('/api/site-info');
+    const info = await res.json();
+    document.getElementById('siPhone').value        = info.phone || '';
+    document.getElementById('siWhatsapp').value     = info.whatsapp || '';
+    document.getElementById('siEmail').value        = info.email || '';
+    document.getElementById('siAddress').value      = info.address_en || '';
+    document.getElementById('siOpen').value         = info.officeHoursOpen || '';
+    document.getElementById('siClose').value        = info.officeHoursClose || '';
+    document.getElementById('siFounded').value      = info.founded || '';
+    document.getElementById('siRni').value          = info.rniNumber || '';
+    document.getElementById('siFounderName').value  = info.founderName || '';
+    document.getElementById('siAboutText').value    = info.aboutText || '';
+    document.getElementById('siFounderBio').value   = info.founderBio || '';
+  } catch { toast('Could not load site settings.', 'err'); }
+}
+
+async function saveSiteInfo() {
+  const btn = document.getElementById('saveSettingsBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  const payload = {
+    phone: document.getElementById('siPhone').value.trim(),
+    whatsapp: document.getElementById('siWhatsapp').value.trim(),
+    email: document.getElementById('siEmail').value.trim(),
+    address_en: document.getElementById('siAddress').value.trim(),
+    officeHoursOpen: document.getElementById('siOpen').value,
+    officeHoursClose: document.getElementById('siClose').value,
+    founded: Number(document.getElementById('siFounded').value) || undefined,
+    rniNumber: document.getElementById('siRni').value.trim(),
+    founderName: document.getElementById('siFounderName').value.trim(),
+    aboutText: document.getElementById('siAboutText').value.trim(),
+    founderBio: document.getElementById('siFounderBio').value.trim(),
+  };
+  try {
+    const res = await fetch('/api/site-info', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      credentials: 'include',
+    });
+    if (res.ok) toast('Site settings saved.', 'ok');
+    else toast('Could not save settings.', 'err');
+  } catch { toast('Network error.', 'err'); }
+  finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Settings';
+  }
 }
 
 /* ── Categories ──────────────────────────────────────────────────────── */

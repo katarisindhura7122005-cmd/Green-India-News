@@ -499,6 +499,10 @@ function CommunitySection({ categories }) {
 function AboutSection({ siteInfo }) {
   const years = siteInfo ? new Date().getFullYear() - (siteInfo.founded||2018) : '7+';
   const phone = siteInfo?.phone || '9290933333';
+  const rni = siteInfo?.rniNumber || 'APTEL/2018/75940';
+  const founderName = siteInfo?.founderName || 'V. Gautham Prakash Rao';
+  const aboutText = siteInfo?.aboutText || 'Green India Telugu Monthly covers exclusive news, sports, cultural and community stories for Telugu readers across Andhra Pradesh, Telangana, and the diaspora.';
+  const founderBio = siteInfo?.founderBio || '';
   return (
     <section id="about" className="dark-section">
       <div className="container">
@@ -508,20 +512,20 @@ function AboutSection({ siteInfo }) {
           <div className="stat-item"><div className="stat-num">{years}</div><div className="stat-label">Years Publishing</div></div>
           <div className="stat-item"><div className="stat-num">8</div><div className="stat-label">Coverage Areas</div></div>
           <div className="stat-item"><div className="stat-num">Monthly</div><div className="stat-label">Frequency</div></div>
-          <div className="stat-item"><div className="stat-num" style={{fontSize:18}}>APTEL/<br/>2018/75940</div><div className="stat-label">RNI Number</div></div>
+          <div className="stat-item"><div className="stat-num" style={{fontSize:18}}>{rni.includes('/') ? <>{rni.slice(0, rni.indexOf('/')+1)}<br/>{rni.slice(rni.indexOf('/')+1)}</> : rni}</div><div className="stat-label">RNI Number</div></div>
         </div>
         <div className="panel founder" style={{marginTop:20}}>
           <div className="meta">
-            <p style={{color:'#d9cfb6'}}>Green India Telugu Monthly covers exclusive news, sports, cultural and community stories for Telugu readers across Andhra Pradesh, Telangana, and the diaspora.</p>
+            <p style={{color:'#d9cfb6'}}>{aboutText}</p>
             <div className="kv" style={{marginTop:16}}>
               <div>Publication</div><div>Green India Telugu Monthly</div>
               <div>Language</div><div>Telugu</div>
               <div>Frequency</div><div>Monthly</div>
-              <div>RNI Number</div><div>APTEL/2018/75940</div>
-              <div>Founder</div><div>V. Gautham Prakash Rao</div>
+              <div>RNI Number</div><div>{rni}</div>
+              <div>Founder</div><div>{founderName}</div>
               <div>Contact</div><div><a href={`tel:${phone}`} style={{color:'#F2C94C'}}>{phone}</a></div>
             </div>
-            <p style={{marginTop:16,color:'#d9cfb6'}}>Founder V. Gautham Prakash Rao brings over 20 years of experience as a journalist and media professional. He previously worked at CVR News Studio before founding Green India.</p>
+            {founderBio && <p style={{marginTop:16,color:'#d9cfb6'}}>{founderBio}</p>}
           </div>
         </div>
       </div>

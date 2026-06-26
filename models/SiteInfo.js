@@ -9,6 +9,18 @@ const SiteInfoSchema = new mongoose.Schema(
     officeHoursOpen: { type: String, default: '09:00' },
     officeHoursClose: { type: String, default: '18:00' },
     founded: { type: Number, default: 2018 },
+    rniNumber: { type: String, default: 'APTEL/2018/75940' },
+    founderName: { type: String, default: 'V. Gautham Prakash Rao' },
+    aboutText: {
+      type: String,
+      default:
+        'Green India Telugu Monthly covers exclusive news, sports, cultural and community stories for Telugu readers across Andhra Pradesh, Telangana, and the diaspora.',
+    },
+    founderBio: {
+      type: String,
+      default:
+        'Founder V. Gautham Prakash Rao brings over 20 years of experience as a journalist and media professional. He previously worked at CVR News Studio before founding Green India.',
+    },
   },
   {
     toJSON: {
